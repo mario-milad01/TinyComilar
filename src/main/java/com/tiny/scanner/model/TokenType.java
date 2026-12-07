@@ -4,6 +4,7 @@ public enum TokenType {
     SEMICOLON(";", "Semicolon"),
     IF("if", "Keyword IF"),
     THEN("then", "Keyword THEN"),
+    ELSE("else", "Keyword ELSE"),
     END("end", "Keyword END"),
     REPEAT("repeat", "Keyword REPEAT"),
     UNTIL("until", "Keyword UNTIL"),
@@ -20,6 +21,7 @@ public enum TokenType {
     OPENBRACKET("(", "Open bracket"),
     CLOSEDBRACKET(")", "Close bracket"),
     NUMBER("", "Number"),
+    COMMENT("{", "Comment"),
     ERROR("", "Error");
 
     private final String lexeme;

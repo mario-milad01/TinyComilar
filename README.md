@@ -61,9 +61,10 @@ A multi-line TINY snippet. Supported tokens:
 
 | Token            | Surface        |
 |------------------|----------------|
-| `IF` / `THEN` / `END` / `REPEAT` / `UNTIL` / `READ` / `WRITE` | keywords |
+| `IF` / `THEN` / `ELSE` / `END` / `REPEAT` / `UNTIL` / `READ` / `WRITE` | keywords |
 | `IDENTIFIER`     | letters, e.g. `x`, `abc` |
 | `NUMBER`         | digits, e.g. `12`, `289` |
+| `COMMENT`        | `{ ... }` — the whole comment, braces included, is one token |
 | `ASSIGN`         | `:=` |
 | `SEMICOLON`      | `;` |
 | `LESSTHAN`       | `<` |
@@ -89,13 +90,16 @@ scanner emits a single `ERROR` token, prints the reason (which token and where),
 and stops. The process exits with status `1`. The token list **and** the error
 message are both written to `tiny_tokens.txt`.
 
+An unterminated comment (`{` with no closing `}`) is also reported as an
+`ERROR` token, since it cannot be closed.
+
 Example — input `y # z`:
 
 ```
 y, IDENTIFIER
 #, ERROR
 
-ERROR: Invalid token '#' at character position 5. It is not a recognized TINY token...
+ERROR: Invalid token '#' at character position 5. It is not a recognized TINY token (identifier, number, keyword, or operator).
 Execution stopped at character position 5
 ```
 

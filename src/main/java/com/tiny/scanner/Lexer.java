@@ -11,7 +11,7 @@ public class Lexer {
 
     /** Keywords that share the identifier rule but map to a specific token type. */
     private static final Set<String> KEYWORDS = new HashSet<>(Arrays.asList(
-            "if", "then", "end", "repeat", "until", "read", "write"));
+            "if", "then", "else", "end", "repeat", "until", "read", "write"));
 
     private final String src;
     private int pos;
@@ -56,6 +56,22 @@ public class Lexer {
                 pos++;
             }
             return new Token(src.substring(start, pos), TokenType.NUMBER, start + 1);
+        }
+
+        // Comment: { ... } — emit the full comment (braces included) as one token.
+        if (c == '{') {
+            int start = pos;
+            pos++; // consume '{'
+            while (pos < src.length() && src.charAt(pos) != '}') {
+                pos++;
+            }
+            if (pos < src.length()) {
+                pos++; // consume '}'
+            } else {
+                // Unterminated comment: no closing '}' before end of input.
+                return new Token(src.substring(start), TokenType.ERROR, start + 1);
+            }
+            return new Token(src.substring(start, pos), TokenType.COMMENT, start + 1);
         }
 
         // Multi-character ASSIGN (:=).
