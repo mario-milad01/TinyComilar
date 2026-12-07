@@ -1,0 +1,8 @@
+read x
+IF
+iF
+if x < 10 then
+  write 12
+end
+y := x + 3
+z := y * 2

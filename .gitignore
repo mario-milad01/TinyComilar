@@ -1,0 +1,12 @@
+# Build outputs, IDE folders, and packaged archives
+target/
+out/
+dist/
+runtime/
+TinyScanner-Submission/
+*.zip
+*.jar
+*.exe
+*.class
+.idea/
+*.iml
