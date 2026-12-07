@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -200,6 +201,96 @@ class ScannerTest {
         assertThat(r.errored()).isFalse();
         assertThat(r.tokens()).hasSize(10);
         assertThat(r.errorMessage()).isNull();
+    }
+
+    // ---- ELSE keyword ----
+
+    @Test
+    @DisplayName("else maps to the ELSE keyword type")
+    void elseKeyword() {
+        assertTypes(scanAll("if x < 5 then y := 1 else y := 2 end"),
+                TokenType.IF, TokenType.IDENTIFIER, TokenType.LESSTHAN, TokenType.NUMBER,
+                TokenType.THEN, TokenType.IDENTIFIER, TokenType.ASSIGN, TokenType.NUMBER,
+                TokenType.ELSE, TokenType.IDENTIFIER, TokenType.ASSIGN, TokenType.NUMBER,
+                TokenType.END);
+    }
+
+    @Test
+    @DisplayName("else is keyword, but 'elsewhere' is an identifier")
+    void elseIsKeywordNotIdentifier() {
+        Token t = scanAll("elsewhere").get(0);
+        assertThat(t.type()).isEqualTo(TokenType.IDENTIFIER);
+        assertThat(t.value()).isEqualTo("elsewhere");
+    }
+
+    // ---- COMMENT tokens ----
+
+    @Test
+    @DisplayName("a { ... } comment is a single COMMENT token with its braces")
+    void commentToken() {
+        List<Token> tokens = scanAll("x {hello world} y");
+        assertThat(tokens).hasSize(3);
+        assertThat(tokens.get(1).type()).isEqualTo(TokenType.COMMENT);
+        assertThat(tokens.get(1).value()).isEqualTo("{hello world}");
+        assertThat(tokens.get(1).position()).isPositive();
+    }
+
+    @Test
+    @DisplayName("comments are captured between real tokens")
+    void commentBetweenTokens() {
+        assertTypes(scanAll("a := 1 {note} b := 2"),
+                TokenType.IDENTIFIER, TokenType.ASSIGN, TokenType.NUMBER,
+                TokenType.COMMENT, TokenType.IDENTIFIER, TokenType.ASSIGN,
+                TokenType.NUMBER);
+    }
+
+    @Test
+    @DisplayName("a comment spanning multiple lines is one COMMENT token")
+    void multiLineComment() {
+        List<Token> tokens = scanAll("x := 1 {line one\nline two} y := 2");
+        assertThat(tokens).hasSize(7);
+        assertThat(tokens.get(3).type()).isEqualTo(TokenType.COMMENT);
+        assertThat(tokens.get(3).value()).contains("\n");
+    }
+
+    @Test
+    @DisplayName("an unterminated comment yields an ERROR token")
+    void unterminatedComment() {
+        Lexer lexer = new Lexer("x {no closing brace");
+        List<Token> tokens = new ArrayList<>();
+        Token t;
+        while ((t = lexer.getToken()) != null) {
+            tokens.add(t);
+            if (t.isError()) break;
+        }
+        assertThat(tokens).hasSize(2);
+        assertThat(tokens.get(1).type()).isEqualTo(TokenType.ERROR);
+        assertThat(tokens.get(1).value()).startsWith("{");
+    }
+
+    @Test
+    @DisplayName("ScannerService scans a program with comments and else, no error")
+    void serviceWithCommentAndElse() {
+        ScannerService service = new ScannerService();
+        ScannerService.Result r = service.scan("if x < 5 then y := 1 else y := 2 end {ok}");
+        assertThat(r.errored()).isFalse();
+        List<TokenType> types = r.tokens().stream().map(Token::type)
+                .collect(Collectors.toList());
+        assertThat(types).containsExactly(
+                TokenType.IF, TokenType.IDENTIFIER, TokenType.LESSTHAN, TokenType.NUMBER,
+                TokenType.THEN, TokenType.IDENTIFIER, TokenType.ASSIGN, TokenType.NUMBER,
+                TokenType.ELSE, TokenType.IDENTIFIER, TokenType.ASSIGN, TokenType.NUMBER,
+                TokenType.END, TokenType.COMMENT);
+    }
+
+    @Test
+    @DisplayName("ScannerService reports an unterminated comment as an error")
+    void serviceUnterminatedComment() {
+        ScannerService service = new ScannerService();
+        ScannerService.Result r = service.scan("x {unterminated");
+        assertThat(r.errored()).isTrue();
+        assertThat(r.tokens().get(1).type()).isEqualTo(TokenType.ERROR);
+        assertThat(r.errorMessage()).contains("{");
     }
 
     @Test
