@@ -1,13 +1,11 @@
-# TINY Scanner
+# TinyCompiler
 
-A lexer / scanner for the **TINY** language (from the Compiler course project).
-It reads TINY source, breaks it into tokens via a `getToken()` function, prints
-the `(tokenValue, tokenType)` list, and writes that list to a file. Any
-invalid/wrong token is reported as an `ERROR` token, and execution stops.
+A scanner and recursive-descent parser for the **TINY** language, with a Java
+Swing desktop workbench for editing, scanning, parsing, and viewing syntax trees.
 
 ## Requirements
 
-- JDK 21+ (tested on OpenJDK 27)
+- JDK 21+
 - Maven 3.10+ (optional; you can also compile with plain `javac`)
 
 ## Build
@@ -29,19 +27,34 @@ javac -d build $(find src/main/java -name '*.java')
 
 ## Run
 
-```bash
-# From the compiled classes
-java -cp build com.tiny.scanner.TinyScannerApplication [input.txt]
+Launch the desktop application (no arguments):
 
-# Or from the packaged jar
-java -jar target/tiny-scanner-1.0.0.jar [input.txt]
+```bash
+java -jar target/tiny-scanner-1.0.0.jar
 ```
 
-If no file argument is given (or the argument is `-`), input is read from stdin:
+The workbench starts with a factorial example. Choose **TINY source** to edit or
+open a `.tiny`/`.txt` program, then choose **Parse program** (or press `F5`). The
+output tabs show the token list, a graphical syntax tree, and acceptance or
+diagnostics. The diagram uses rectangular statement nodes, oval expression
+nodes, solid sibling links, and dashed parent-to-child links; zoom controls and
+scrollbars help with larger programs. Choose **Token list** to parse a text file or pasted lines in the
+`value, TOKEN_TYPE` format, such as `x, IDENTIFIER`. **Scan** runs only the
+scanner; **Export tokens…** writes the current token list to a file.
+
+Run the command-line scanner by supplying a source file:
+
+```bash
+java -jar target/tiny-scanner-1.0.0.jar input.txt
+```
+
+Pass `-` to read source from stdin:
 
 ```bash
 echo 'read x\nif x < 10 then write 12 end' | java -cp build com.tiny.scanner.TinyScannerApplication -
 ```
+
+The scanner CLI continues to write `tiny_tokens.txt` in its working directory.
 
 ## Tests
 

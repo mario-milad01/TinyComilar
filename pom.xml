@@ -12,7 +12,7 @@
     <description>TINY language scanner (lexer) project</description>
 
     <properties>
-        <java.version>27</java.version>
+        <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <main.class>com.tiny.scanner.TinyScannerApplication</main.class>
     </properties>
@@ -39,7 +39,7 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
                 <configuration>
-                    <release>27</release>
+                    <release>21</release>
                 </configuration>
             </plugin>
             <plugin>

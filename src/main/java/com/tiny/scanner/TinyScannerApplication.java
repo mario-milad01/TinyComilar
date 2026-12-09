@@ -10,6 +10,10 @@ import com.tiny.scanner.model.Token;
 public final class TinyScannerApplication {
 
     public static void main(String[] args) throws IOException {
+        if (args.length == 0) {
+            TinyCompilerGUI.launch();
+            return;
+        }
         ScannerService service = new ScannerService();
 
         String source;
