@@ -38,6 +38,7 @@ final class SyntaxDiagram extends JPanel {
     private final List<PlacedNode> placed = new ArrayList<>();
     private final List<List<PlacedNode>> siblingRows = new ArrayList<>();
     private final List<ParentEdge> parentEdges = new ArrayList<>();
+    private final Map<SyntaxNode, PlacedNode> placedByNode = new IdentityHashMap<>();
     private SyntaxNode root;
     private double zoom = 1.0;
     private Dimension naturalSize = new Dimension(500, 250);
@@ -51,7 +52,7 @@ final class SyntaxDiagram extends JPanel {
 
     void setRoot(ProgramNode program) {
         root = program == null ? null : program.getFirstStatement();
-        measurements.clear(); placed.clear(); siblingRows.clear(); parentEdges.clear();
+        measurements.clear(); placed.clear(); siblingRows.clear(); parentEdges.clear(); placedByNode.clear();
         if (root == null) {
             naturalSize = new Dimension(520, 260);
         } else {
@@ -125,10 +126,22 @@ final class SyntaxDiagram extends JPanel {
 
     private List<SyntaxNode> childForest(SyntaxNode node) {
         List<SyntaxNode> children = new ArrayList<>();
+        Map<SyntaxNode, Boolean> seen = new IdentityHashMap<>();
         for (SyntaxNode child : node.getChildren()) {
-            for (SyntaxNode sibling = child; sibling != null; sibling = sibling.getSibling()) children.add(sibling);
+            for (SyntaxNode sibling = child; sibling != null; sibling = sibling.getSibling()) {
+                if (seen.put(sibling, Boolean.TRUE) == null) children.add(sibling);
+            }
         }
         return children;
+    }
+
+    /** The AST stores each child-list head separately; sibling tails are laid out beside their heads. */
+    private List<SyntaxNode> childRoots(SyntaxNode node) {
+        List<SyntaxNode> roots = new ArrayList<>();
+        for (SyntaxNode child : node.getChildren()) {
+            if (child != null && !roots.contains(child)) roots.add(child);
+        }
+        return roots;
     }
 
     private List<SyntaxNode> siblingChain(SyntaxNode first) {
@@ -153,21 +166,28 @@ final class SyntaxDiagram extends JPanel {
         int width = nodeWidth(node);
         PlacedNode current = new PlacedNode(node, centerX, y, width);
         placed.add(current);
+        placedByNode.put(node, current);
         List<SyntaxNode> children = childForest(node);
         if (!children.isEmpty()) {
             int groupWidth = forestWidth(children);
             int childX = centerX - groupWidth / 2;
             int childY = y + NODE_HEIGHT + V_GAP;
-            List<PlacedNode> row = new ArrayList<>();
             for (SyntaxNode child : children) {
                 int childWidth = measure(child).width;
                 int childCenter = childX + childWidth / 2;
-                PlacedNode childPlaced = place(child, childCenter, childY);
-                row.add(childPlaced);
-                parentEdges.add(new ParentEdge(current, childPlaced));
+                place(child, childCenter, childY);
                 childX += childWidth + H_GAP;
             }
-            siblingRows.add(row);
+            for (SyntaxNode childRoot : childRoots(node)) {
+                PlacedNode childPlaced = placedByNode.get(childRoot);
+                if (childPlaced != null) parentEdges.add(new ParentEdge(current, childPlaced));
+                List<PlacedNode> siblingRow = new ArrayList<>();
+                for (SyntaxNode sibling : siblingChain(childRoot)) {
+                    PlacedNode siblingPlaced = placedByNode.get(sibling);
+                    if (siblingPlaced != null) siblingRow.add(siblingPlaced);
+                }
+                if (siblingRow.size() > 1) siblingRows.add(siblingRow);
+            }
         }
         return current;
     }
@@ -196,7 +216,7 @@ final class SyntaxDiagram extends JPanel {
         }
 
         g.setColor(PARENT_EDGE);
-        g.setStroke(new BasicStroke(1.35f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 10f, new float[]{4f, 4f}, 0f));
+        g.setStroke(new BasicStroke(1.35f));
         for (ParentEdge edge : parentEdges) {
             g.draw(new Line2D.Double(edge.parent.centerX, edge.parent.bottom(), edge.child.centerX, edge.child.top()));
         }
